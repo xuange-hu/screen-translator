@@ -70,6 +70,7 @@ class OverlayManager(QObject):
                         region.background_color,
                         (region.source_line_height or region.height) / monitor.dpr,
                         max(1, region.source_line_count),
+                        source_text=region.text.strip(),
                     )
                 )
             if not blocks:

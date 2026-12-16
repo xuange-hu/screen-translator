@@ -166,7 +166,7 @@ class UpdateService:
 
     def __init__(
         self,
-        repository: str = "nimbus-translate/screen-translator",
+        repository: str = "xuange-hu/screen-translator",
         *,
         timeout_seconds: float = 15.0,
         opener: Opener | None = None,

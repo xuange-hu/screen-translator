@@ -21,7 +21,7 @@ DEFAULTS: dict[str, Any] = {
     "updates": {
         "auto_check": True,
         "include_prereleases": False,
-        "repository": "nimbus-translate/screen-translator",
+        "repository": "xuange-hu/screen-translator",
     },
     "appearance": {
         "schema_version": 1,
@@ -54,7 +54,7 @@ DEFAULTS: dict[str, Any] = {
             "text_detection_model_name": "PP-OCRv5_mobile_det",
             "text_recognition_model_name": "PP-OCRv5_mobile_rec",
             "use_textline_orientation": False,
-            "component_manifest_url": "https://github.com/nimbus-translate/screen-translator/releases/latest/download/paddle-component-manifest.json",
+            "component_manifest_url": "https://github.com/xuange-hu/screen-translator/releases/latest/download/paddle-component-manifest.json",
         },
     },
     "translation": {

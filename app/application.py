@@ -406,7 +406,7 @@ class Application(
             return
         task = UpdateCheckTask(
             __version__,
-            str(self.config.get("updates.repository", "nimbus-translate/screen-translator")),
+            str(self.config.get("updates.repository", "xuange-hu/screen-translator")),
             include_prereleases=bool(self.config.get("updates.include_prereleases", False)),
             parent=self.qt_app,
         )

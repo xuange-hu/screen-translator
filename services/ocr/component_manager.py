@@ -28,11 +28,11 @@ from services.authenticode import (
 )
 
 DEFAULT_MANIFEST_URL = (
-    "https://github.com/nimbus-translate/screen-translator/releases/latest/download/"
+    "https://github.com/xuange-hu/screen-translator/releases/latest/download/"
     "paddle-component-manifest.json"
 )
 DEFAULT_MANIFEST_SIGNATURE_URL = (
-    "https://github.com/nimbus-translate/screen-translator/releases/latest/download/"
+    "https://github.com/xuange-hu/screen-translator/releases/latest/download/"
     "paddle-component-manifest.p7s"
 )
 

@@ -613,7 +613,7 @@ class SettingsDialog(QWidget):
         self.update_status.setText("正在连接 GitHub Releases…")
         task = UpdateCheckTask(
             __version__,
-            str(self.config.get("updates.repository", "nimbus-translate/screen-translator")),
+            str(self.config.get("updates.repository", "xuange-hu/screen-translator")),
             include_prereleases=bool(self.config.get("updates.include_prereleases", False)),
             parent=QApplication.instance(),
         )
@@ -658,7 +658,7 @@ class SettingsDialog(QWidget):
         task = UpdateDownloadTask(
             info,
             destination,
-            str(self.config.get("updates.repository", "nimbus-translate/screen-translator")),
+            str(self.config.get("updates.repository", "xuange-hu/screen-translator")),
             parent=QApplication.instance(),
         )
         self._update_download_task = task

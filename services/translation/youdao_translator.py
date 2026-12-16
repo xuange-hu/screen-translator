@@ -43,10 +43,14 @@ class YoudaoTranslator(Translator):
             )
         curtime = str(int(time.time()))
         salt = uuid.uuid4().hex
-        sign = _sign(self.app_key, "\n".join(texts), salt, curtime, self.app_secret)
+        # 有道官方契约：q 是单个 text 字段，多行用 \n 连接（官方 JS demo：
+        # query='apple\norange\nbanana\npear'）。签名必须按实际发送的同一字符串计算；
+        # 传 list 会被 requests 编码成重复表单字段 q=a&q=b，签名与请求体脱节。
+        q = "\n".join(texts)
+        sign = _sign(self.app_key, q, salt, curtime, self.app_secret)
         source = to_youdao_lang(source_language) if source_language and source_language != "auto" else "auto"
         params = {
-            "q": texts,
+            "q": q,
             "from": source,
             "to": to_youdao_lang(target_language),
             "appKey": self.app_key,

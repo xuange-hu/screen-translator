@@ -40,6 +40,8 @@ class Block:
     background: str = ""
     source_line_height: float = 0.0
     source_line_count: int = 1
+    # source_text 是 OCR 原文；text 是展示文本（通常为译文）。
+    source_text: str = ""
 
 
 class TranslationOverlayWindow(QWidget):
@@ -405,11 +407,15 @@ class TranslationOverlayWindow(QWidget):
     def contextMenuEvent(self, event) -> None:
         from PySide6.QtWidgets import QApplication, QMenu
 
-        original = "\n".join(str(getattr(b, "text", "") or "") for b in self._blocks)
-        translated = "\n".join(str(getattr(b, "translated_text", "") or "") for b in self._blocks)
+        # Block 没有 translated_text 属性：旧代码「复制译文」恒为空，
+        # 而「复制原文」取到的 text 其实是译文。原文保存在 source_text。
+        original = "\n".join(str(getattr(b, "source_text", "") or "") for b in self._blocks)
+        translated = "\n".join(str(getattr(b, "text", "") or "") for b in self._blocks)
         menu = QMenu(self)
         act_src = menu.addAction("复制原文")
         act_tr = menu.addAction("复制译文")
+        act_src.setEnabled(bool(original))
+        act_tr.setEnabled(bool(translated))
         chosen = menu.exec(event.globalPos())
         if chosen is act_src and original:
             QApplication.clipboard().setText(original)

@@ -8,7 +8,7 @@
   "updates": {
     "auto_check": true,
     "include_prereleases": false,
-    "repository": "nimbus-translate/screen-translator"
+    "repository": "xuange-hu/screen-translator"
   },
   "appearance": {
     "schema_version": 1,
@@ -33,7 +33,7 @@
       "text_detection_model_name": "PP-OCRv5_mobile_det",
       "text_recognition_model_name": "PP-OCRv5_mobile_rec",
       "use_textline_orientation": false,
-      "component_manifest_url": "https://github.com/nimbus-translate/screen-translator/releases/latest/download/paddle-component-manifest.json"
+      "component_manifest_url": "https://github.com/xuange-hu/screen-translator/releases/latest/download/paddle-component-manifest.json"
     }
   },
   "translation": {
