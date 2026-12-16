@@ -117,3 +117,10 @@ def test_corrupt_config_backed_up(tmp_path):
     config = AppConfig(path)
     assert config.get("ocr.min_confidence") == 0.6
     assert path.with_suffix(".json.bak").exists()
+
+
+def test_update_repository_default_points_at_the_fork(tmp_path):
+    """B1-003: the update check must default to this fork's repository, or
+    check_for_update compares versions against the upstream project forever."""
+    config = AppConfig(tmp_path / "config.json")
+    assert config.get("updates.repository") == "xuange-hu/screen-translator"

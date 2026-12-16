@@ -7,6 +7,7 @@ import requests
 
 from services.translation.base import TranslationError
 from services.translation.factory import create_translator
+from services.translation.youdao_translator import _sign
 
 
 class _Resp:
@@ -57,3 +58,29 @@ def test_youdao_rate_limited(monkeypatch):
     with pytest.raises(TranslationError) as ei:
         tr._translate_batch(["hi"], "auto", "zh")
     assert ei.value.rate_limited
+
+
+def test_youdao_signs_the_newline_joined_q_string(monkeypatch):
+    """B1-002：官方契约里 q 是单个 text 字段，多文本块用 \\n 连接。
+    签名必须按实际发送的同一拼接串计算——传 list 会被编码成重复表单字段，
+    签名与请求体脱节，有道必返回签名错误。"""
+    cfg = {"youdao": {"app_key": "key", "app_secret": "secret"}}
+    tr = create_translator("youdao", cfg)
+    captured = {}
+
+    def fake_post(url, data=None, timeout=30, **_kw):
+        captured["data"] = data
+        return _Resp(200, {"translation": ["你好", "世界", "香蕉", "梨"], "errorCode": "0"})
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    out = tr.translate(["apple", "orange", "banana", "pear"], "en", "zh")
+
+    assert out == ["你好", "世界", "香蕉", "梨"]
+    # 请求体里 q 是拼接后的单个字符串，不是 list
+    assert captured["data"]["q"] == "apple\norange\nbanana\npear"
+    assert not isinstance(captured["data"]["q"], list)
+    # 签名与请求体一致：用实际发送的 q / salt / curtime 重算必须相等
+    params = captured["data"]
+    expected_sign = _sign(params["appKey"], params["q"], params["salt"],
+                         params["curtime"], "secret")
+    assert params["sign"] == expected_sign

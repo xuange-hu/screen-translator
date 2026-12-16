@@ -9,6 +9,7 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6 import QtWidgets
 from PySide6.QtCore import (
     QAbstractAnimation,
     QCoreApplication,
@@ -20,11 +21,12 @@ from PySide6.QtCore import (
     QSize,
     Qt,
 )
-from PySide6.QtGui import QColor, QImage, QKeySequence
+from PySide6.QtGui import QAction, QColor, QImage, QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
+    QMenu,
     QMessageBox,
     QPushButton,
     QWidget,
@@ -956,6 +958,116 @@ def test_translation_overlay_reuses_animations_and_drag_is_bounded(qapp, tmp_pat
     assert block.rect.bottom() <= overlay.height()
     overlay.hide()
     overlay.deleteLater()
+
+
+# --------------------------------------------------------------------------- #
+# B1-001: right-click copy of original / translation text
+# --------------------------------------------------------------------------- #
+class _FakeClipboard:
+    def __init__(self) -> None:
+        self.set_texts: list[str] = []
+
+    def setText(self, text: str) -> None:
+        self.set_texts.append(text)
+
+
+class _CtxEvent:
+    def globalPos(self) -> QPoint:
+        return QPoint(10, 10)
+
+
+def _drive_context_menu(monkeypatch, choice: str) -> list[dict[str, QAction]]:
+    """Run contextMenuEvent with the menu driven programmatically.
+
+    A Shiboken method cannot be shadowed on the class itself, but the handler
+    imports QMenu from the module at call time, so swapping the module
+    attribute for a Python subclass whose exec picks ``choice`` is honoured.
+    Returns the action maps every shown menu offered, so a test can also
+    assert the enable/disable state the handler set.
+    """
+    recorded: list[dict[str, QAction]] = []
+
+    class _TestMenu(QMenu):
+        def exec(self, *args, **kwargs):
+            actions = {action.text(): action for action in self.actions()}
+            recorded.append(actions)
+            return actions[choice]
+
+    monkeypatch.setattr(QtWidgets, "QMenu", _TestMenu)
+    return recorded
+
+
+def test_block_data_contract_separates_original_from_displayed_text():
+    """B1-001: the OCR original lives in source_text, the displayed text
+    (usually the translation) in text. Right-click copy reads both, so the
+    contract on the data class is what keeps 复制原文 / 复制译文 alive."""
+    block = Block(QRectF(0, 0, 40, 20), "译文", QColor("#FFFFFF"))
+    assert block.source_text == ""
+    assert block.text == "译文"
+
+    block = Block(QRectF(0, 0, 40, 20), "译文", QColor("#FFFFFF"), source_text="原文")
+    assert block.source_text == "原文"
+    assert block.text == "译文"
+
+
+def test_context_menu_copy_original_joins_source_text(qapp, tmp_path, monkeypatch):
+    config = AppConfig(tmp_path / "config.json")
+    overlay = TranslationOverlayWindow(config)
+    overlay.set_blocks([
+        Block(QRectF(0, 0, 40, 20), "译文一", QColor("#FFFFFF"), source_text="原文一"),
+        Block(QRectF(0, 50, 40, 20), "译文二", QColor("#FFFFFF"), source_text="原文二"),
+    ])
+    clipboard = _FakeClipboard()
+    monkeypatch.setattr(QApplication, "clipboard", staticmethod(lambda: clipboard))
+    recorded = _drive_context_menu(monkeypatch, "复制原文")
+
+    overlay.contextMenuEvent(_CtxEvent())
+
+    assert clipboard.set_texts == ["原文一\n原文二"]
+    actions = recorded[0]
+    assert actions["复制原文"].isEnabled()
+    assert actions["复制译文"].isEnabled()
+    overlay.hide()
+    overlay.deleteLater()
+
+
+def test_context_menu_copy_translation_joins_displayed_text(qapp, tmp_path, monkeypatch):
+    config = AppConfig(tmp_path / "config.json")
+    overlay = TranslationOverlayWindow(config)
+    overlay.set_blocks([
+        Block(QRectF(0, 0, 40, 20), "译文一", QColor("#FFFFFF"), source_text="原文一"),
+        Block(QRectF(0, 50, 40, 20), "译文二", QColor("#FFFFFF"), source_text="原文二"),
+    ])
+    clipboard = _FakeClipboard()
+    monkeypatch.setattr(QApplication, "clipboard", staticmethod(lambda: clipboard))
+    recorded = _drive_context_menu(monkeypatch, "复制译文")
+
+    overlay.contextMenuEvent(_CtxEvent())
+
+    assert clipboard.set_texts == ["译文一\n译文二"]
+    actions = recorded[0]
+    assert actions["复制原文"].isEnabled()
+    assert actions["复制译文"].isEnabled()
+    overlay.hide()
+    overlay.deleteLater()
+
+    # OCR produced an original but the translation service returned nothing:
+    # 复制译文 must be disabled, and picking it must not write anything.
+    overlay2 = TranslationOverlayWindow(config)
+    overlay2.set_blocks([
+        Block(QRectF(0, 0, 40, 20), "", QColor("#FFFFFF"), source_text="原文一"),
+    ])
+    clipboard2 = _FakeClipboard()
+    monkeypatch.setattr(QApplication, "clipboard", staticmethod(lambda: clipboard2))
+    recorded2 = _drive_context_menu(monkeypatch, "复制译文")
+
+    overlay2.contextMenuEvent(_CtxEvent())
+
+    assert clipboard2.set_texts == []
+    assert recorded2[0]["复制原文"].isEnabled()
+    assert not recorded2[0]["复制译文"].isEnabled()
+    overlay2.hide()
+    overlay2.deleteLater()
 
 
 def test_settings_switch_preserves_the_full_page_curtain(
