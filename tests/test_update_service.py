@@ -25,8 +25,8 @@ from services.update_service import (
 )
 
 
-LATEST_URL = "https://api.github.com/repos/nimbus-translate/screen-translator/releases/latest"
-RELEASES_URL = "https://api.github.com/repos/nimbus-translate/screen-translator/releases?per_page=100"
+LATEST_URL = "https://api.github.com/repos/xuange-hu/screen-translator/releases/latest"
+RELEASES_URL = "https://api.github.com/repos/xuange-hu/screen-translator/releases?per_page=100"
 
 
 class FakeResponse:
